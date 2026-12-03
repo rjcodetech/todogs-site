@@ -1,0 +1,37 @@
+{
+  "months": [
+    {
+      "month": "Novembro",
+      "events": [
+        "07/11 (13h30) - TCC - Taubaté",
+        "13/11 (20h) - FatBoy - Taubaté",
+        "14/11 (12h) - FatBoy - Taubaté",
+        "14/11 (19h) - The Fog - Taubaté",
+        "19/11 (20h) - Taubatexas - Taubaté",
+        "20/11 (20h) - Jeca - Taubaté",
+        "27/11 (19h) - Humaita Mall - Taubaté",
+        "28/11 (20h) - Du Costela - Taubaté",
+        "30/11 (16h30) - FatBoy - Taubaté"
+      ]
+    },
+    {
+      "month": "Dezembro",
+      "events": [
+        "04/12 (19h) - Humaita Mall - Taubaté",
+        "05/12 (13h) - Pico do Itapeva - Campos do Jordão",
+        "05/12 (20h) - Esquina DoJorge - Pinda",
+        "11/12 (20h) - FatBoy - Taubaté",
+        "12/12 (12h) - Pico do Itapeva - Campos do Jordão",
+        "12/12 (20h) - Reis do Rango - Taubaté",
+        "18/12 (20h) - Taubatexas - Taubaté",
+        "19/12 (20h) - Quisque Lugui Pinda - Pindamonhangaba",
+        "23/12 (20h) - Quiosque do Lugui - Taubaté",
+        "24/12 (20h) - Pousada Araucária - São Luiz do Paraitinga",
+        "25/12 (20h) - Jeca - Taubaté",
+        "26/12 (12h) - Festa Particular - Taubaté",
+        "31/12 (20h) - Pousada Araucária - São Luiz do Paraitinga"
+      ]
+    }
+  ],
+  "updated_at": "2026-11-23T12:00:01.291466-03:00"
+}
