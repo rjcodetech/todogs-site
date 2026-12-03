@@ -446,58 +446,70 @@
     });
 
     window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new window.YT.Player('bgMusicHost', {
-        height: '1',
-        width: '1',
-        videoId: BG_VIDEO_ID,
-        playerVars: {
-          autoplay: 1,
-          mute: 0,
-          loop: 1,
-          playlist: BG_VIDEO_ID,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          rel: 0
-        },
-        events: {
-          onReady: (ev) => {
-            ytReady = true;
-            try {
-              ev.target.unMute();
-              ev.target.setVolume(55);
-              ev.target.playVideo();
-              // Fallback: se o navegador bloquear autoplay com som, inicia já carregado no mudo para desmutar em 0ms no 1º toque
-              setTimeout(() => {
-                if (userPaused || !ytPlayer) return;
-                const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
-                if (st !== window.YT.PlayerState.PLAYING) {
-                  isMutedAutoplay = true;
-                  ytPlayer.mute();
-                  ytPlayer.playVideo();
-                  syncMusicUI();
+      const hostEl = $('bgMusicHost');
+      if (!hostEl) return;
+      const ifr = document.createElement('iframe');
+      ifr.id = 'bgMusicFrame';
+      ifr.title = 'Trilha sonora de fundo';
+      ifr.width = '1';
+      ifr.height = '1';
+      ifr.allow = 'autoplay; encrypted-media';
+      ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+      const qs = new URLSearchParams({
+        enablejsapi: '1',
+        autoplay: '1',
+        mute: '0',
+        loop: '1',
+        playlist: BG_VIDEO_ID,
+        controls: '0',
+        disablekb: '1',
+        fs: '0',
+        modestbranding: '1',
+        playsinline: '1',
+        rel: '0',
+        origin: window.location.origin
+      });
+      ifr.src = `https://www.youtube.com/embed/${BG_VIDEO_ID}?${qs.toString()}`;
+      ifr.addEventListener('load', () => {
+        ytPlayer = new window.YT.Player('bgMusicFrame', {
+          events: {
+            onReady: (ev) => {
+              ytReady = true;
+              try {
+                ev.target.unMute();
+                ev.target.setVolume(55);
+                ev.target.playVideo();
+                // Fallback: se o navegador bloquear autoplay com som, inicia já carregado no mudo para desmutar em 0ms no 1º toque
+                setTimeout(() => {
+                  if (userPaused || !ytPlayer) return;
+                  const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+                  if (st !== window.YT.PlayerState.PLAYING) {
+                    isMutedAutoplay = true;
+                    ytPlayer.mute();
+                    ytPlayer.playVideo();
+                    syncMusicUI();
+                  }
+                }, 900);
+              } catch (e) {}
+            },
+            onStateChange: (ev) => {
+              if (ev.data === window.YT.PlayerState.PLAYING) {
+                isPlaying = true;
+                try { isMutedAutoplay = !!ytPlayer.isMuted(); } catch (e) {}
+                syncMusicUI();
+              } else if (ev.data === window.YT.PlayerState.PAUSED) {
+                isPlaying = false;
+                syncMusicUI();
+              } else if (ev.data === window.YT.PlayerState.ENDED) {
+                if (!userPaused) {
+                  try { ev.target.playVideo(); } catch (e) {}
                 }
-              }, 900);
-            } catch (e) {}
-          },
-          onStateChange: (ev) => {
-            if (ev.data === window.YT.PlayerState.PLAYING) {
-              isPlaying = true;
-              try { isMutedAutoplay = !!ytPlayer.isMuted(); } catch (e) {}
-              syncMusicUI();
-            } else if (ev.data === window.YT.PlayerState.PAUSED) {
-              isPlaying = false;
-              syncMusicUI();
-            } else if (ev.data === window.YT.PlayerState.ENDED) {
-              if (!userPaused) {
-                try { ev.target.playVideo(); } catch (e) {}
               }
             }
           }
-        }
-      });
+        });
+      }, { once: true });
+      hostEl.appendChild(ifr);
     };
 
     const tag = document.createElement('script');
