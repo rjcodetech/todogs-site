@@ -53,13 +53,13 @@
   let activeMonthIdx = 0;
 
   function parseEventLine(line) {
-    // Format: "04/12 (19h) - Humaita Mall - Taubaté"
-    const m = /^(\d{2}\/\d{2})\s*\(([^)]+)\)\s*-\s*(.+)$/.exec(line.trim());
+    // Format: "04/12 (19h) - Humaita Mall - Taubaté" ou "26/12 - Festa Particular - Taubaté" (sem horário)
+    const m = /^(\d{2}\/\d{2})(?:\s*\(([^)]+)\))?\s*-\s*(.+)$/.exec(line.trim());
     if (!m) return { date: '', time: '', venue: line, city: '' };
     const parts = m[3].split(/\s+-\s+/);
     const venue = parts[0] || m[3];
     const city = parts.slice(1).join(' · ') || 'Vale do Paraíba';
-    return { date: m[1], time: m[2], venue, city };
+    return { date: m[1], time: m[2] || '—', venue, city };
   }
 
   function renderAgenda() {
