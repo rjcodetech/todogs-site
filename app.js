@@ -92,19 +92,33 @@
     }).join('');
   }
 
-  fetch('data/agenda.json')
-    .then((r) => r.json())
+  const LIVE_AGENDA_URL = 'https://todogs-palco.179.197.239.189.sslip.io/api/public/agenda';
+
+  function applyAgenda(data) {
+    agendaMonths = (data && data.months) || [];
+    const monthNames = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const curName = monthNames[new Date().getMonth()];
+    const idx = agendaMonths.findIndex((m) => norm(m.month) === norm(curName));
+    activeMonthIdx = idx >= 0 ? idx : 0;
+    renderAgenda();
+  }
+
+  fetch(LIVE_AGENDA_URL)
+    .then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
     .then((data) => {
-      agendaMonths = data.months || [];
-      // Default to current month if present, else last available month
-      const monthNames = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-      const curName = monthNames[new Date().getMonth()];
-      const idx = agendaMonths.findIndex((m) => norm(m.month) === norm(curName));
-      activeMonthIdx = idx >= 0 ? idx : Math.max(0, agendaMonths.length - 1);
-      renderAgenda();
+      if (!data || !Array.isArray(data.months) || !data.months.length) throw new Error('empty');
+      applyAgenda(data);
     })
     .catch(() => {
-      tourList.innerHTML = '<div class="tour-loading">Consulte nosso Instagram @2dogsacustico para a agenda atualizada.</div>';
+      fetch('data/agenda.json')
+        .then((r) => r.json())
+        .then(applyAgenda)
+        .catch(() => {
+          tourList.innerHTML = '<div class="tour-loading">Consulte nosso Instagram @2dogsacustico para a agenda atualizada.</div>';
+        });
     });
 
   // ---------- VIDEOS ----------
