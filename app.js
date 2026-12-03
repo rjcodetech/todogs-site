@@ -394,16 +394,24 @@
   let isPlaying = false;
   let isMutedAutoplay = false;
   let userPaused = false;
+  let wantUnmuteOnReady = false;
   let pausedForVideoModal = false;
 
   function syncMusicUI() {
     if (!musicBtn) return;
     const audible = isPlaying && !isMutedAutoplay;
     musicBtn.classList.toggle('is-playing', audible);
+    musicBtn.classList.toggle('needs-unlock', !audible && !userPaused);
     musicBtn.setAttribute('aria-pressed', audible ? 'true' : 'false');
     const lbl = audible ? 'Pausar música' : 'Continuar música';
     musicBtn.setAttribute('aria-label', lbl);
     musicBtn.setAttribute('title', lbl);
+  }
+
+  function removeUnlockListeners() {
+    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((evName) => {
+      window.removeEventListener(evName, unlockAudio);
+    });
   }
 
   function startBgMusic() {
@@ -415,6 +423,8 @@
         ytPlayer.setVolume(55);
         ytPlayer.playVideo();
       } catch (e) {}
+    } else {
+      wantUnmuteOnReady = true;
     }
     syncMusicUI();
   }
@@ -422,11 +432,23 @@
   function pauseBgMusic(byUser) {
     if (byUser) userPaused = true;
     isMutedAutoplay = false;
+    wantUnmuteOnReady = false;
     if (ytReady && ytPlayer) {
       try { ytPlayer.pauseVideo(); } catch (e) {}
     }
     isPlaying = false;
     syncMusicUI();
+  }
+
+  function unlockAudio(e) {
+    if (e && e.target && musicBtn && musicBtn.contains(e.target)) return;
+    if (userPaused || !videoModal.hidden) return;
+    startBgMusic();
+    if (ytReady) {
+      setTimeout(() => {
+        if (isPlaying && !isMutedAutoplay) removeUnlockListeners();
+      }, 300);
+    }
   }
 
   window.__todogsPauseBgForVideo = function () {
@@ -452,19 +474,6 @@
       }
     });
 
-    // Se o navegador bloquear autoplay com som no carregamento inicial, libera o som instantaneamente na primeira interação
-    const unlockAudio = (e) => {
-      if (e && e.target && musicBtn.contains(e.target)) return;
-      if (userPaused || !videoModal.hidden) return;
-      if (!isPlaying || isMutedAutoplay) {
-        startBgMusic();
-      }
-      if (isPlaying && !isMutedAutoplay) {
-        ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((evName) => {
-          window.removeEventListener(evName, unlockAudio);
-        });
-      }
-    };
     ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((evName) => {
       window.addEventListener(evName, unlockAudio, { passive: true });
     });
@@ -475,14 +484,14 @@
       const ifr = document.createElement('iframe');
       ifr.id = 'bgMusicFrame';
       ifr.title = 'Trilha sonora de fundo';
-      ifr.width = '1';
-      ifr.height = '1';
+      ifr.width = '240';
+      ifr.height = '135';
       ifr.allow = 'autoplay; encrypted-media';
       ifr.referrerPolicy = 'strict-origin-when-cross-origin';
       const qs = new URLSearchParams({
         enablejsapi: '1',
         autoplay: '1',
-        mute: '0',
+        mute: '1',
         controls: '0',
         disablekb: '1',
         fs: '0',
@@ -497,27 +506,43 @@
           events: {
             onReady: (ev) => {
               ytReady = true;
+              if (userPaused) {
+                try { ev.target.pauseVideo(); } catch (e) {}
+                return;
+              }
               try {
+                // Tenta desmutar imediatamente; se o navegador permitir autoplay com som, já toca audível
                 ev.target.unMute();
                 ev.target.setVolume(55);
                 ev.target.playVideo();
-                // Fallback: se o navegador bloquear autoplay com som, inicia já carregado no mudo para desmutar em 0ms no 1º toque
                 setTimeout(() => {
                   if (userPaused || !ytPlayer) return;
                   const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
-                  if (st !== window.YT.PlayerState.PLAYING) {
+                  const muted = ytPlayer.isMuted ? ytPlayer.isMuted() : false;
+                  if (st === window.YT.PlayerState.PLAYING && !muted) {
+                    isPlaying = true;
+                    isMutedAutoplay = false;
+                    removeUnlockListeners();
+                    syncMusicUI();
+                  } else if (wantUnmuteOnReady) {
+                    ytPlayer.unMute();
+                    ytPlayer.setVolume(55);
+                    ytPlayer.playVideo();
+                  } else {
+                    // Navegador bloqueou som automático: mantém rodando no mudo para liberar em 0ms no 1º toque
                     isMutedAutoplay = true;
                     ytPlayer.mute();
                     ytPlayer.playVideo();
                     syncMusicUI();
                   }
-                }, 900);
+                }, 700);
               } catch (e) {}
             },
             onStateChange: (ev) => {
               if (ev.data === window.YT.PlayerState.PLAYING) {
                 isPlaying = true;
                 try { isMutedAutoplay = !!ytPlayer.isMuted(); } catch (e) {}
+                if (!isMutedAutoplay) removeUnlockListeners();
                 syncMusicUI();
               } else if (ev.data === window.YT.PlayerState.PAUSED) {
                 isPlaying = false;

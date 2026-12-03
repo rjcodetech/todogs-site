@@ -927,12 +927,13 @@ button, input { font: inherit; color: inherit; }
 /* Floating Background Music Player */
 .bg-music-host {
   position: fixed;
-  width: 1px;
-  height: 1px;
+  width: 240px;
+  height: 135px;
   bottom: 0;
   left: 0;
-  opacity: 0;
+  opacity: 0.001;
   pointer-events: none;
+  z-index: -1;
   overflow: hidden;
 }
 .music-fab {
@@ -971,6 +972,14 @@ button, input { font: inherit; color: inherit; }
 }
 .music-fab.is-playing .icon-play { display: none; }
 .music-fab.is-playing .icon-pause { display: block; }
+.music-fab.needs-unlock {
+  animation: musicPulse 1.8s ease-out infinite;
+}
+@keyframes musicPulse {
+  0% { box-shadow: 0 0 0 0 rgba(243, 199, 106, 0.55); }
+  70% { box-shadow: 0 0 0 14px rgba(243, 199, 106, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(243, 199, 106, 0); }
+}
 
 /* Reveal animation */
 .reveal {
