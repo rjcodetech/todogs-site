@@ -377,12 +377,9 @@
     const audible = isPlaying && !isMutedAutoplay;
     musicBtn.classList.toggle('is-playing', audible);
     musicBtn.setAttribute('aria-pressed', audible ? 'true' : 'false');
-    if (musicIcon) musicIcon.textContent = audible ? '⏸' : '▶';
-    if (musicState) {
-      if (audible) musicState.textContent = 'Pausar música';
-      else if (isMutedAutoplay && !userPaused) musicState.textContent = 'Ativar som';
-      else musicState.textContent = userPaused ? 'Continuar música' : 'Tocar música';
-    }
+    const lbl = audible ? 'Pausar música' : 'Continuar música';
+    musicBtn.setAttribute('aria-label', lbl);
+    musicBtn.setAttribute('title', lbl);
   }
 
   function startBgMusic() {
