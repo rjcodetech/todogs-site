@@ -368,36 +368,39 @@
   let ytPlayer = null;
   let ytReady = false;
   let isPlaying = false;
+  let isMutedAutoplay = false;
   let userPaused = false;
-  let wantPlayOnReady = false;
   let pausedForVideoModal = false;
 
   function syncMusicUI() {
     if (!musicBtn) return;
-    musicBtn.classList.toggle('is-playing', isPlaying);
-    musicBtn.setAttribute('aria-pressed', isPlaying ? 'true' : 'false');
-    if (musicIcon) musicIcon.textContent = isPlaying ? '⏸' : '▶';
+    const audible = isPlaying && !isMutedAutoplay;
+    musicBtn.classList.toggle('is-playing', audible);
+    musicBtn.setAttribute('aria-pressed', audible ? 'true' : 'false');
+    if (musicIcon) musicIcon.textContent = audible ? '⏸' : '▶';
     if (musicState) {
-      musicState.textContent = isPlaying ? 'Pausar música' : (userPaused ? 'Continuar música' : 'Tocar música');
+      if (audible) musicState.textContent = 'Pausar música';
+      else if (isMutedAutoplay && !userPaused) musicState.textContent = 'Ativar som';
+      else musicState.textContent = userPaused ? 'Continuar música' : 'Tocar música';
     }
   }
 
   function startBgMusic() {
     userPaused = false;
+    isMutedAutoplay = false;
     if (ytReady && ytPlayer) {
       try {
         ytPlayer.unMute();
         ytPlayer.setVolume(55);
         ytPlayer.playVideo();
       } catch (e) {}
-    } else {
-      wantPlayOnReady = true;
     }
+    syncMusicUI();
   }
 
   function pauseBgMusic(byUser) {
     if (byUser) userPaused = true;
-    wantPlayOnReady = false;
+    isMutedAutoplay = false;
     if (ytReady && ytPlayer) {
       try { ytPlayer.pauseVideo(); } catch (e) {}
     }
@@ -421,22 +424,29 @@
   if (musicBtn) {
     musicBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (isPlaying) {
+      if (isPlaying && !isMutedAutoplay) {
         pauseBgMusic(true);
       } else {
         startBgMusic();
       }
     });
 
-    // Auto-start gently on first user gesture anywhere on the page (browser autoplay policy)
-    const onFirstGesture = (e) => {
+    // Se o navegador bloquear autoplay com som no carregamento inicial, libera o som instantaneamente na primeira interação
+    const unlockAudio = (e) => {
       if (e && e.target && musicBtn.contains(e.target)) return;
-      if (!userPaused && !isPlaying && videoModal.hidden) {
+      if (userPaused || !videoModal.hidden) return;
+      if (!isPlaying || isMutedAutoplay) {
         startBgMusic();
       }
+      if (isPlaying && !isMutedAutoplay) {
+        ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((evName) => {
+          window.removeEventListener(evName, unlockAudio);
+        });
+      }
     };
-    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
-    window.addEventListener('keydown', onFirstGesture, { once: true, passive: true });
+    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((evName) => {
+      window.addEventListener(evName, unlockAudio, { passive: true });
+    });
 
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new window.YT.Player('bgMusicHost', {
@@ -445,6 +455,7 @@
         videoId: BG_VIDEO_ID,
         playerVars: {
           autoplay: 1,
+          mute: 0,
           loop: 1,
           playlist: BG_VIDEO_ID,
           controls: 0,
@@ -458,15 +469,26 @@
           onReady: (ev) => {
             ytReady = true;
             try {
+              ev.target.unMute();
               ev.target.setVolume(55);
-              if (wantPlayOnReady || !userPaused) {
-                ev.target.playVideo();
-              }
+              ev.target.playVideo();
+              // Fallback: se o navegador bloquear autoplay com som, inicia já carregado no mudo para desmutar em 0ms no 1º toque
+              setTimeout(() => {
+                if (userPaused || !ytPlayer) return;
+                const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+                if (st !== window.YT.PlayerState.PLAYING) {
+                  isMutedAutoplay = true;
+                  ytPlayer.mute();
+                  ytPlayer.playVideo();
+                  syncMusicUI();
+                }
+              }, 900);
             } catch (e) {}
           },
           onStateChange: (ev) => {
             if (ev.data === window.YT.PlayerState.PLAYING) {
               isPlaying = true;
+              try { isMutedAutoplay = !!ytPlayer.isMuted(); } catch (e) {}
               syncMusicUI();
             } else if (ev.data === window.YT.PlayerState.PAUSED) {
               isPlaying = false;
