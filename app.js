@@ -360,11 +360,35 @@
     }
   });
 
-  // ---------- BACKGROUND MUSIC PLAYER (YouTube IFrame API) ----------
-  const BG_VIDEO_ID = 'UCn2c4j0Jwk';
+  // ---------- BACKGROUND MUSIC PLAYER (YouTube IFrame API - Shuffled Playlist) ----------
+  const BG_TRACKS = [
+    'UCn2c4j0Jwk',
+    'wOCSldjP09E',
+    'MW5MIx7HHVk',
+    'jVLNB3d-2cA',
+    'T80B7s7ekGo'
+  ];
+
+  function buildShuffledQueue() {
+    const arr = BG_TRACKS.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    try {
+      const last = localStorage.getItem('todogs.lastBgTrack');
+      if (last && arr.length > 1 && arr[0] === last) {
+        arr.push(arr.shift());
+      }
+      localStorage.setItem('todogs.lastBgTrack', arr[0]);
+    } catch (e) {}
+    return arr;
+  }
+
+  const bgQueue = buildShuffledQueue();
+  let bgTrackIdx = 0;
+  const BG_VIDEO_ID = bgQueue[0];
   const musicBtn = $('musicToggle');
-  const musicIcon = $('musicIcon');
-  const musicState = $('musicState');
   let ytPlayer = null;
   let ytReady = false;
   let isPlaying = false;
@@ -459,8 +483,6 @@
         enablejsapi: '1',
         autoplay: '1',
         mute: '0',
-        loop: '1',
-        playlist: BG_VIDEO_ID,
         controls: '0',
         disablekb: '1',
         fs: '0',
@@ -502,7 +524,11 @@
                 syncMusicUI();
               } else if (ev.data === window.YT.PlayerState.ENDED) {
                 if (!userPaused) {
-                  try { ev.target.playVideo(); } catch (e) {}
+                  bgTrackIdx = (bgTrackIdx + 1) % bgQueue.length;
+                  try {
+                    ytPlayer.loadVideoById(bgQueue[bgTrackIdx]);
+                    ytPlayer.setVolume(55);
+                  } catch (e) {}
                 }
               }
             }
