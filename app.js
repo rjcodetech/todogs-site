@@ -387,8 +387,11 @@
 
   const bgQueue = buildShuffledQueue();
   let bgTrackIdx = 0;
+  let failedTracks = 0;
   const BG_VIDEO_ID = bgQueue[0];
   const musicBtn = $('musicToggle');
+  const enterSplash = $('enterSplash');
+  const enterBtn = $('enterBtn');
   let ytPlayer = null;
   let ytReady = false;
   let isPlaying = false;
@@ -396,6 +399,20 @@
   let userPaused = false;
   let wantUnmuteOnReady = false;
   let pausedForVideoModal = false;
+
+  if (enterSplash) {
+    document.body.style.overflow = 'hidden';
+    const handleEnter = (e) => {
+      if (e) e.stopPropagation();
+      if (enterSplash.classList.contains('is-leaving')) return;
+      startBgMusic();
+      enterSplash.classList.add('is-leaving');
+      document.body.style.overflow = '';
+      setTimeout(() => { enterSplash.remove(); }, 650);
+    };
+    enterSplash.addEventListener('click', handleEnter);
+    if (enterBtn) enterBtn.addEventListener('click', handleEnter);
+  }
 
   function syncMusicUI() {
     if (!musicBtn) return;
@@ -555,6 +572,18 @@
                     ytPlayer.setVolume(55);
                   } catch (e) {}
                 }
+              }
+            },
+            onError: () => {
+              failedTracks += 1;
+              if (failedTracks < bgQueue.length && !userPaused) {
+                bgTrackIdx = (bgTrackIdx + 1) % bgQueue.length;
+                try {
+                  ytPlayer.loadVideoById(bgQueue[bgTrackIdx]);
+                  ytPlayer.unMute();
+                  ytPlayer.setVolume(55);
+                  ytPlayer.playVideo();
+                } catch (e) {}
               }
             }
           }

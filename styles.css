@@ -31,6 +31,74 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
+/* Cinematic Entrance Splash */
+.enter-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  cursor: pointer;
+  transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s ease;
+}
+.enter-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  visibility: hidden;
+  pointer-events: none;
+}
+.enter-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 22%;
+  filter: blur(6px) brightness(0.45) contrast(1.1);
+  transform: scale(1.06);
+}
+.enter-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(212, 160, 60, 0.16) 0%, rgba(7, 7, 9, 0.82) 60%, rgba(7, 7, 9, 0.97) 100%);
+}
+.enter-inner {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.enter-logo {
+  width: clamp(120px, 22vw, 172px);
+  margin-bottom: 14px;
+  filter: drop-shadow(0 0 2px rgba(245, 242, 235, 0.92)) drop-shadow(0 16px 36px rgba(0, 0, 0, 0.9));
+}
+.enter-title {
+  font-family: var(--font-display);
+  font-size: clamp(54px, 11vw, 96px);
+  line-height: 0.92;
+  letter-spacing: 0.05em;
+  color: #fff;
+}
+.enter-sub {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: var(--gold-bright);
+  margin: 10px 0 30px;
+}
+.enter-btn {
+  min-width: 196px;
+  padding: 16px 36px;
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  box-shadow: 0 0 0 0 rgba(243, 199, 106, 0.55), 0 14px 36px rgba(212, 160, 60, 0.35);
+  animation: musicPulse 2s ease-out infinite;
+}
+
 /* Subtle cinematic film grain */
 .grain {
   pointer-events: none;
