@@ -167,6 +167,7 @@
   const vmExternal = $('vmExternal');
 
   function openVideo(v) {
+    if (typeof window.__todogsPauseBgForVideo === 'function') window.__todogsPauseBgForVideo();
     vmTitle.textContent = v.title;
     vmExternal.href = v.url;
     vmIframe.src = `https://drive.google.com/file/d/${v.driveId}/preview`;
@@ -177,6 +178,7 @@
     videoModal.hidden = true;
     vmIframe.src = '';
     document.body.style.overflow = '';
+    if (typeof window.__todogsResumeBgAfterVideo === 'function') window.__todogsResumeBgAfterVideo();
   }
 
   if (videoGrid) {
@@ -357,4 +359,131 @@
       closeVideo();
     }
   });
+
+  // ---------- BACKGROUND MUSIC PLAYER (YouTube IFrame API) ----------
+  const BG_VIDEO_ID = 'UCn2c4j0Jwk';
+  const musicBtn = $('musicToggle');
+  const musicIcon = $('musicIcon');
+  const musicState = $('musicState');
+  let ytPlayer = null;
+  let ytReady = false;
+  let isPlaying = false;
+  let userPaused = false;
+  let wantPlayOnReady = false;
+  let pausedForVideoModal = false;
+
+  function syncMusicUI() {
+    if (!musicBtn) return;
+    musicBtn.classList.toggle('is-playing', isPlaying);
+    musicBtn.setAttribute('aria-pressed', isPlaying ? 'true' : 'false');
+    if (musicIcon) musicIcon.textContent = isPlaying ? '⏸' : '▶';
+    if (musicState) {
+      musicState.textContent = isPlaying ? 'Pausar música' : (userPaused ? 'Continuar música' : 'Tocar música');
+    }
+  }
+
+  function startBgMusic() {
+    userPaused = false;
+    if (ytReady && ytPlayer) {
+      try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(55);
+        ytPlayer.playVideo();
+      } catch (e) {}
+    } else {
+      wantPlayOnReady = true;
+    }
+  }
+
+  function pauseBgMusic(byUser) {
+    if (byUser) userPaused = true;
+    wantPlayOnReady = false;
+    if (ytReady && ytPlayer) {
+      try { ytPlayer.pauseVideo(); } catch (e) {}
+    }
+    isPlaying = false;
+    syncMusicUI();
+  }
+
+  window.__todogsPauseBgForVideo = function () {
+    if (isPlaying) {
+      pausedForVideoModal = true;
+      pauseBgMusic(false);
+    }
+  };
+  window.__todogsResumeBgAfterVideo = function () {
+    if (pausedForVideoModal && !userPaused) {
+      pausedForVideoModal = false;
+      startBgMusic();
+    }
+  };
+
+  if (musicBtn) {
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isPlaying) {
+        pauseBgMusic(true);
+      } else {
+        startBgMusic();
+      }
+    });
+
+    // Auto-start gently on first user gesture anywhere on the page (browser autoplay policy)
+    const onFirstGesture = (e) => {
+      if (e && e.target && musicBtn.contains(e.target)) return;
+      if (!userPaused && !isPlaying && videoModal.hidden) {
+        startBgMusic();
+      }
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
+    window.addEventListener('keydown', onFirstGesture, { once: true, passive: true });
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new window.YT.Player('bgMusicHost', {
+        height: '1',
+        width: '1',
+        videoId: BG_VIDEO_ID,
+        playerVars: {
+          autoplay: 1,
+          loop: 1,
+          playlist: BG_VIDEO_ID,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0
+        },
+        events: {
+          onReady: (ev) => {
+            ytReady = true;
+            try {
+              ev.target.setVolume(55);
+              if (wantPlayOnReady || !userPaused) {
+                ev.target.playVideo();
+              }
+            } catch (e) {}
+          },
+          onStateChange: (ev) => {
+            if (ev.data === window.YT.PlayerState.PLAYING) {
+              isPlaying = true;
+              syncMusicUI();
+            } else if (ev.data === window.YT.PlayerState.PAUSED) {
+              isPlaying = false;
+              syncMusicUI();
+            } else if (ev.data === window.YT.PlayerState.ENDED) {
+              if (!userPaused) {
+                try { ev.target.playVideo(); } catch (e) {}
+              }
+            }
+          }
+        }
+      });
+    };
+
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    document.head.appendChild(tag);
+  }
 })();
