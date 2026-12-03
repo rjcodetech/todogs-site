@@ -189,7 +189,7 @@
   const repMore = $('repMore');
   const repTotalStat = $('repTotalStat');
 
-  let repData = { internacional: [], nacional: [], sertanejo: [] };
+  let repData = { internacional: [], nacional: [], sertanejo: [], forro: [] };
   let repCat = 'all';
   let repExpanded = false;
 
@@ -197,7 +197,8 @@
     ['all', 'Todos'],
     ['internacional', 'Rock & Pop Internacional'],
     ['nacional', 'Nacional'],
-    ['sertanejo', 'Sertanejo & Outros']
+    ['sertanejo', 'Sertanejo'],
+    ['forro', 'Forró & Xote']
   ];
 
   function splitSong(raw) {
@@ -208,12 +209,13 @@
 
   function renderRepertoire() {
     const q = norm(repSearch ? repSearch.value.trim() : '');
-    const allList = [...repData.internacional, ...repData.nacional, ...repData.sertanejo];
+    const allList = [...repData.internacional, ...repData.nacional, ...repData.sertanejo, ...repData.forro];
     const counts = {
       all: allList.length,
       internacional: repData.internacional.length,
       nacional: repData.nacional.length,
-      sertanejo: repData.sertanejo.length
+      sertanejo: repData.sertanejo.length,
+      forro: repData.forro.length
     };
 
     repTabs.innerHTML = CAT_LABELS.map(([k, label]) =>
@@ -257,9 +259,10 @@
       repData = {
         internacional: data.internacional || [],
         nacional: data.nacional || [],
-        sertanejo: data.sertanejo || []
+        sertanejo: data.sertanejo || [],
+        forro: data.forro || []
       };
-      const total = repData.internacional.length + repData.nacional.length + repData.sertanejo.length;
+      const total = repData.internacional.length + repData.nacional.length + repData.sertanejo.length + repData.forro.length;
       if (repTotalStat && total) repTotalStat.textContent = `${total}+`;
       renderRepertoire();
     })
